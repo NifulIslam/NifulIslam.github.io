@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact — Niful Islam</title>
+<meta name="description" content="Get in touch with Niful Islam.">
+<link rel="icon" href="images/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link rel="stylesheet" href="assets/css/site.css?v=4">
+</head>
+<body data-page="contact">
+
+<main class="page">
+
+  <section class="section">
+    <div class="section-head reveal">
+      <div class="kicker">CONTACT</div>
+      <h1>Get in <span class="grad-text">touch</span></h1>
+      <p>I welcome inquiries about research collaboration, my publications, and related opportunities.</p>
+    </div>
+
+    <div class="panel terminal reveal">
+      <div class="tbar"><i></i><i></i><i></i><span>niful@oakland:~</span></div>
+      <div class="tbody">
+        <div class="ln"><span class="p">$</span> whoami</div>
+        <div class="out">Niful Islam &middot; PhD student, Computer Science &amp; Engineering, Oakland University</div>
+
+        <div class="ln"><span class="p">$</span> cat email.txt</div>
+        <div class="out email-row">
+          <a href="mailto:nislamjadid@gmail.com" style="font-size:18px">nislamjadid@gmail.com</a>
+          <button class="btn" id="copy-email" style="padding:8px 14px;font-size:13px"><i class="fa-regular fa-copy"></i><span>copy</span></button>
+        </div>
+
+        <div class="ln"><span class="p">$</span> ls ./socials</div>
+        <div class="socials">
+          <a class="social" style="--sc:#4285f4" href="https://scholar.google.com/citations?user=Wd78nMUAAAAJ&hl=en&oi=ao"><i class="fa-solid fa-graduation-cap"></i><span>Google Scholar<small>publications &amp; citations</small></span></a>
+          <a class="social" style="--sc:#0a66c2" href="https://www.linkedin.com/in/nifulislam/"><i class="fa-brands fa-linkedin"></i><span>LinkedIn<small>/in/nifulislam</small></span></a>
+          <a class="social" style="--sc:#e7eaff" href="https://github.com/NifulIslam"><i class="fa-brands fa-github"></i><span>GitHub<small>@NifulIslam</small></span></a>
+          <a class="social" style="--sc:#20beff" href="https://www.kaggle.com/naifislam"><i class="fa-brands fa-kaggle"></i><span>Kaggle<small>@naifislam</small></span></a>
+        </div>
+
+        <div class="ln"><span class="p">$</span> <span class="typed" data-typed='["echo \"Thank you for visiting.\""]'></span><span class="caret" style="display:inline-block;width:9px;height:1em;background:var(--cyan);vertical-align:-2px;animation:blink 1s steps(2) infinite"></span></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script src="assets/js/tracker-config.js?v=4"></script>
+<script src="assets/js/tracker.js?v=4" defer></script>
+<script src="assets/js/site.js?v=4" defer></script>
+<script src="assets/js/imagelab.js?v=4" defer></script>
+<script src="assets/js/blaster.js?v=4" defer></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    var b = document.getElementById("copy-email");
+    b.addEventListener("click", function () {
+      navigator.clipboard.writeText("nislamjadid@gmail.com").then(function () {
+        b.querySelector("span").textContent = "copied!";
+        setTimeout(function () { b.querySelector("span").textContent = "copy"; }, 1600);
+      });
+    });
+  });
+</script>
+</body>
+</html>

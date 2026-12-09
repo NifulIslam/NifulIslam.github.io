@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arcade — Niful Islam</title>
+<meta name="description" content="Browser games on Niful Islam's site: Tetris-style blocks, Snake, 2048, Breakout, Minesweeper, and Tic-Tac-Toe.">
+<link rel="icon" href="images/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link rel="stylesheet" href="assets/css/site.css?v=4">
+</head>
+<body data-page="arcade">
+
+<main class="page">
+
+  <section class="section">
+    <div class="section-head reveal">
+      <div class="kicker">ARCADE</div>
+      <h1>Browser <span class="grad-text">Games</span></h1>
+      <p>A small collection of games built for this site. They run entirely in the browser, and high scores are stored locally on your device.</p>
+    </div>
+
+    <div class="cabinets">
+
+      <a class="panel cabinet glow-border reveal" href="games/tetris.html" style="--gc:var(--violet)">
+        <div class="screen">
+          <div class="preview pv-tetris" id="pv-tetris"></div>
+          <div class="insert">PRESS START</div>
+        </div>
+        <div class="info">
+          <div class="tagline">PUZZLE</div>
+          <h3>Neon Blocks</h3>
+          <p>Falling-block classic with ghost piece, hold, hard drop and level speed-ups.</p>
+          <div class="foot"><span class="hs" data-hs="tetris">BEST &mdash;</span><span class="play">PLAY &rarr;</span></div>
+        </div>
+      </a>
+
+      <a class="panel cabinet glow-border reveal" href="games/breakout.html" style="--gc:var(--cyan)" data-delay="80">
+        <div class="screen">
+          <div class="preview pv-break">
+            <div class="bricks" id="pv-bricks"></div>
+            <div class="ball"></div>
+            <div class="paddle"></div>
+          </div>
+          <div class="insert">PRESS START</div>
+        </div>
+        <div class="info">
+          <div class="tagline">ACTION</div>
+          <h3>Neon Breakout</h3>
+          <p>Smash bricks across endless levels with multi-ball, wide paddle and extra-life power-ups.</p>
+          <div class="foot"><span class="hs" data-hs="breakout">BEST &mdash;</span><span class="play">PLAY &rarr;</span></div>
+        </div>
+      </a>
+
+      <a class="panel cabinet glow-border reveal" href="games/snake.html" style="--gc:var(--lime)" data-delay="160">
+        <div class="screen">
+          <div class="preview pv-snake" id="pv-snake"></div>
+          <div class="insert">PRESS START</div>
+        </div>
+        <div class="info">
+          <div class="tagline">ARCADE</div>
+          <h3>Neon Snake</h3>
+          <p>Eat, grow, speed up. Golden orbs are worth five but disappear fast.</p>
+          <div class="foot"><span class="hs" data-hs="snake">BEST &mdash;</span><span class="play">PLAY &rarr;</span></div>
+        </div>
+      </a>
+
+      <a class="panel cabinet glow-border reveal" href="games/2048.html" style="--gc:var(--yellow)">
+        <div class="screen">
+          <div class="preview pv-2048" id="pv-2048"></div>
+          <div class="insert">PRESS START</div>
+        </div>
+        <div class="info">
+          <div class="tagline">PUZZLE</div>
+          <h3>2048</h3>
+          <p>Slide and merge tiles to reach 2048.</p>
+          <div class="foot"><span class="hs" data-hs="2048">BEST &mdash;</span><span class="play">PLAY &rarr;</span></div>
+        </div>
+      </a>
+
+      <a class="panel cabinet glow-border reveal" href="games/minesweeper.html" style="--gc:var(--pink)" data-delay="80">
+        <div class="screen">
+          <div class="preview pv-mines" id="pv-mines"></div>
+          <div class="insert">PRESS START</div>
+        </div>
+        <div class="info">
+          <div class="tagline">LOGIC</div>
+          <h3>Minesweeper</h3>
+          <p>Three difficulties, chording, long-press flags and a safe first click.</p>
+          <div class="foot"><span class="hs" data-hs="mines-easy" data-unit="s">BEST &mdash;</span><span class="play">PLAY &rarr;</span></div>
+        </div>
+      </a>
+
+      <a class="panel cabinet glow-border reveal" href="games/tictactoe.html" style="--gc:var(--pink)" data-delay="160">
+        <div class="screen">
+          <div class="preview pv-ttt">
+            <span class="x">X</span><span></span><span class="o">O</span>
+            <span></span><span class="x">X</span><span class="o">O</span>
+            <span class="o">O</span><span></span><span class="x">X</span>
+          </div>
+          <div class="insert">PRESS START</div>
+        </div>
+        <div class="info">
+          <div class="tagline">STRATEGY</div>
+          <h3>Tic-Tac-Toe</h3>
+          <p>Play against a friend or against a CPU opponent that plays optimally using minimax.</p>
+          <div class="foot"><span class="hs">vs CPU &middot; 2P</span><span class="play">PLAY &rarr;</span></div>
+        </div>
+      </a>
+
+    </div>
+  </section>
+
+</main>
+
+<script src="assets/js/tracker-config.js?v=4"></script>
+<script src="assets/js/tracker.js?v=4" defer></script>
+<script src="assets/js/site.js?v=4" defer></script>
+<script src="assets/js/imagelab.js?v=4" defer></script>
+<script src="assets/js/blaster.js?v=4" defer></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("[data-hs]").forEach(function (el) {
+      var v = localStorage.getItem("hs-" + el.dataset.hs);
+      if (v) el.textContent = "BEST " + Number(v).toLocaleString() + (el.dataset.unit || "");
+    });
+
+    var tc = ["#22e6ff", "#3b6bff", "#ff8a3d", "#ffd23f", "#a6ff4d", "#b44dff", "#ff3df2"];
+    var tet = [
+      "........", "...66...", "....6...", "........",
+      "1.....33", "1.2223.3", "1442554.", "44.55777"
+    ].join("");
+    var pt = document.getElementById("pv-tetris");
+    for (var i = 0; i < 64; i++) {
+      var s = document.createElement("span"), ch = tet[i];
+      if (ch !== ".") { s.style.background = tc[+ch - 1]; s.style.boxShadow = "0 0 8px " + tc[+ch - 1]; }
+      else s.style.background = "rgba(255,255,255,0.03)";
+      pt.appendChild(s);
+    }
+
+    var br = document.getElementById("pv-bricks"), bc = ["#ff3df2", "#ff8a3d", "#ffd23f", "#a6ff4d"];
+    for (i = 0; i < 28; i++) {
+      var b = document.createElement("span");
+      b.style.background = bc[Math.floor(i / 7)];
+      if ([3, 9, 16].indexOf(i) > -1) b.style.opacity = 0;
+      br.appendChild(b);
+    }
+
+    var sn = document.getElementById("pv-snake"), body = [22, 23, 24, 25, 35, 45, 46, 47], food = 68;
+    for (i = 0; i < 80; i++) {
+      var c = document.createElement("span");
+      if (body.indexOf(i) > -1) c.className = "s";
+      if (i === food) c.className = "f";
+      sn.appendChild(c);
+    }
+
+    var g = document.getElementById("pv-2048"), vals = [2, 4, 0, 2, 8, 16, 4, 0, 32, 128, 64, 8, 2048, 512, 256, 16];
+    var gc = { 2: "#1d2240", 4: "#2a2f5c", 8: "#22e6ff", 16: "#3ba7ff", 32: "#8b5cff", 64: "#b44dff", 128: "#ff3df2", 256: "#ff5fa2", 512: "#ff8a3d", 2048: "#a6ff4d" };
+    vals.forEach(function (v) {
+      var t = document.createElement("span");
+      if (v) { t.textContent = v; t.style.background = gc[v]; t.style.color = v < 8 ? "#e7eaff" : "#05060c"; if (v >= 1000) t.style.fontSize = "10px"; }
+      g.appendChild(t);
+    });
+
+    var m = document.getElementById("pv-mines"), mv = "o1.1oo11211o.x2.1o1x2111o122..12.x1".split("");
+    var mcol = { 1: "#22e6ff", 2: "#a6ff4d", 3: "#ff3df2" };
+    for (i = 0; i < 36; i++) {
+      var e = document.createElement("span"), ch2 = mv[i] || ".";
+      if (ch2 === "o") e.className = "o";
+      else if (mcol[ch2]) { e.className = "o"; e.textContent = ch2; e.style.color = mcol[ch2]; }
+      else if (ch2 === "x") { e.innerHTML = '<i class="fa-solid fa-flag" style="color:#ff3df2;font-size:11px"></i>'; }
+      m.appendChild(e);
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neon Tic-Tac-Toe — Arcade — Niful Islam</title>
+<link rel="icon" href="../images/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link rel="stylesheet" href="../assets/css/site.css?v=4">
+<link rel="stylesheet" href="../assets/css/game.css?v=4">
+<style>
+  .ttt { display: grid; grid-template-columns: repeat(3, var(--cell)); gap: 10px; --cell: min(130px, 26vw); }
+  .ttt button {
+    width: var(--cell); height: var(--cell);
+    border-radius: 16px;
+    border: 1px solid var(--line-strong);
+    background: rgba(255, 255, 255, 0.03);
+    font-family: var(--pixel);
+    font-size: calc(var(--cell) * 0.38);
+    cursor: pointer;
+    transition: background .2s, transform .15s;
+    display: grid; place-items: center;
+  }
+  .ttt button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); transform: scale(1.03); }
+  .ttt button:disabled { cursor: default; }
+  .ttt .X { color: var(--pink); text-shadow: 0 0 18px var(--pink); }
+  .ttt .O { color: var(--cyan); text-shadow: 0 0 18px var(--cyan); }
+  .ttt button span { animation: pop .3s cubic-bezier(.2, 1.6, .4, 1); }
+  .ttt .win { background: rgba(166, 255, 77, 0.18); border-color: var(--lime); box-shadow: 0 0 24px rgba(166, 255, 77, 0.4); }
+  @keyframes pop { from { transform: scale(0) rotate(-90deg); } }
+  .status { text-align: center; margin-top: 16px; font-family: var(--pixel); font-size: 11px; color: var(--lime); min-height: 1.5em; }
+</style>
+</head>
+<body data-page="game-tictactoe" data-no-blaster>
+
+<main class="page game-page">
+  <div class="game-head">
+    <div>
+      <a class="back" href="../arcade.html">&larr; back to arcade</a>
+      <h1>Neon <span class="grad-text">Tic-Tac-Toe</span></h1>
+    </div>
+  </div>
+
+  <div class="game-wrap">
+    <div>
+      <div class="board-frame">
+        <div class="ttt" id="board"></div>
+      </div>
+      <div class="status" id="status"></div>
+    </div>
+
+    <aside class="side">
+      <div class="panel">
+        <div class="lbl">MODE</div>
+        <div class="seg" id="mode">
+          <button data-v="ai" class="on">vs CPU</button>
+          <button data-v="pvp">2 Players</button>
+        </div>
+      </div>
+      <div class="panel" id="diff-panel">
+        <div class="lbl">CPU DIFFICULTY</div>
+        <div class="seg" id="diff">
+          <button data-v="easy">Easy</button>
+          <button data-v="medium">Medium</button>
+          <button data-v="hard" class="on">Impossible</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="row2" style="grid-template-columns:1fr 1fr 1fr">
+          <div><div class="lbl">X</div><div class="val" id="sx" style="color:var(--pink)">0</div></div>
+          <div><div class="lbl">DRAW</div><div class="val" id="sd" style="color:var(--muted)">0</div></div>
+          <div><div class="lbl">O</div><div class="val c" id="so">0</div></div>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="restart"><i class="fa-solid fa-rotate"></i>New round</button>
+      <div class="panel keys">You are <b style="color:var(--pink)">X</b>. On the Impossible setting the CPU plays optimally, so a draw is the best possible result.</div>
+    </aside>
+  </div>
+</main>
+
+<script src="../assets/js/tracker-config.js?v=4"></script>
+<script src="../assets/js/tracker.js?v=4" defer></script>
+<script src="../assets/js/site.js?v=4" defer></script>
+<script src="../assets/js/game-kit.js?v=4"></script>
+<script>
+(function () {
+  var LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  var boardEl = document.getElementById("board"), statusEl = document.getElementById("status");
+  var cells = [], board, turn, over, mode = "ai", diff = "hard", score = { X: 0, O: 0, D: 0 }, starter = "X";
+
+  for (var i = 0; i < 9; i++) {
+    var b = document.createElement("button");
+    b.dataset.i = i;
+    b.setAttribute("aria-label", "cell " + (i + 1));
+    b.addEventListener("click", function () { play(+this.dataset.i, true); });
+    boardEl.appendChild(b);
+    cells.push(b);
+  }
+
+  function winner(bd) {
+    for (var k = 0; k < LINES.length; k++) {
+      var l = LINES[k];
+      if (bd[l[0]] && bd[l[0]] === bd[l[1]] && bd[l[1]] === bd[l[2]]) return { p: bd[l[0]], line: l };
+    }
+    return bd.every(Boolean) ? { p: "D" } : null;
+  }
+
+  function minimax(bd, player, depth) {
+    var w = winner(bd);
+    if (w) return { s: w.p === "O" ? 10 - depth : w.p === "X" ? depth - 10 : 0 };
+    var best = { s: player === "O" ? -Infinity : Infinity, m: -1 };
+    for (var m = 0; m < 9; m++) {
+      if (bd[m]) continue;
+      bd[m] = player;
+      var r = minimax(bd, player === "O" ? "X" : "O", depth + 1);
+      bd[m] = null;
+      if (player === "O" ? r.s > best.s : r.s < best.s) best = { s: r.s, m: m };
+    }
+    return best;
+  }
+
+  function cpuMove() {
+    var free = board.map(function (v, i) { return v ? -1 : i; }).filter(function (i) { return i >= 0; });
+    var random = free[Math.floor(Math.random() * free.length)];
+    var smart = minimax(board.slice(), "O", 0).m;
+    var chance = diff === "easy" ? 0.15 : diff === "medium" ? 0.65 : 1;
+    return Math.random() < chance ? smart : random;
+  }
+
+  function render() {
+    cells.forEach(function (c, i) {
+      c.innerHTML = board[i] ? '<span class="' + board[i] + '">' + board[i] + "</span>" : "";
+      c.disabled = !!board[i] || over;
+    });
+  }
+
+  function play(i, human) {
+    if (over || board[i]) return;
+    if (human && mode === "ai" && turn === "O") return;
+    board[i] = turn;
+    GameKit.beep(turn === "X" ? 520 : 780, 0.08);
+    var w = winner(board);
+    turn = turn === "X" ? "O" : "X";
+    if (w) return finish(w);
+    render();
+    statusEl.textContent = mode === "ai" ? (turn === "X" ? "YOUR MOVE" : "CPU THINKING...") : "PLAYER " + turn + " TO MOVE";
+    if (mode === "ai" && turn === "O") setTimeout(function () { play(cpuMove(), false); }, 380);
+  }
+
+  function finish(w) {
+    over = true;
+    render();
+    if (w.line) w.line.forEach(function (i) { cells[i].classList.add("win"); });
+    score[w.p]++;
+    document.getElementById("sx").textContent = score.X;
+    document.getElementById("so").textContent = score.O;
+    document.getElementById("sd").textContent = score.D;
+    if (w.p === "D") { statusEl.textContent = "DRAW! WELL PLAYED"; GameKit.beep(300, 0.25, "triangle"); }
+    else {
+      statusEl.textContent = mode === "ai" ? (w.p === "X" ? "YOU WIN!" : "CPU WINS!") : "PLAYER " + w.p + " WINS!";
+      [523, 659, 784].forEach(function (f, k) { setTimeout(function () { GameKit.beep(f, 0.12, "triangle"); }, k * 90); });
+    }
+  }
+
+  function reset() {
+    board = Array(9).fill(null);
+    over = false;
+    turn = starter;
+    starter = starter === "X" ? "O" : "X";
+    cells.forEach(function (c) { c.classList.remove("win"); });
+    render();
+    statusEl.textContent = mode === "ai" ? (turn === "X" ? "YOUR MOVE" : "CPU STARTS") : "PLAYER " + turn + " TO MOVE";
+    if (mode === "ai" && turn === "O") setTimeout(function () { play(cpuMove(), false); }, 450);
+  }
+
+  function seg(id, cb) {
+    document.getElementById(id).addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      this.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); });
+      cb(b.dataset.v);
+    });
+  }
+  seg("mode", function (v) {
+    mode = v;
+    document.getElementById("diff-panel").style.display = v === "ai" ? "" : "none";
+    score = { X: 0, O: 0, D: 0 };
+    ["sx", "so", "sd"].forEach(function (id) { document.getElementById(id).textContent = 0; });
+    starter = "X"; reset();
+  });
+  seg("diff", function (v) { diff = v; starter = "X"; reset(); });
+  document.getElementById("restart").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</body>
+</html>

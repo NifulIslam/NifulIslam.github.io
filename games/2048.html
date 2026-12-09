@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2048 — Arcade — Niful Islam</title>
+<link rel="icon" href="../images/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link rel="stylesheet" href="../assets/css/site.css?v=4">
+<link rel="stylesheet" href="../assets/css/game.css?v=4">
+<style>
+  .grid2048 {
+    --cell: min(104px, 19vw);
+    --gap: 12px;
+    position: relative;
+    width: calc(var(--cell) * 4 + var(--gap) * 3);
+    height: calc(var(--cell) * 4 + var(--gap) * 3);
+    touch-action: none;
+  }
+  .grid2048 .bgcell, .grid2048 .tile {
+    position: absolute;
+    left: 0; top: 0;
+    width: var(--cell); height: var(--cell);
+    border-radius: 12px;
+    transform: translate(calc(var(--x) * (var(--cell) + var(--gap))), calc(var(--y) * (var(--cell) + var(--gap))));
+  }
+  .grid2048 .bgcell { background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(130, 150, 255, 0.08); }
+  .grid2048 .tile {
+    display: grid; place-items: center;
+    font-weight: 700;
+    font-size: calc(var(--cell) * 0.36);
+    transition: transform .11s ease-in-out;
+    z-index: 2;
+  }
+  .grid2048 .tile .in { width: 100%; height: 100%; border-radius: 12px; display: grid; place-items: center; background: var(--tc); color: var(--tf, #05060c); box-shadow: 0 0 calc(var(--glow, 0) * 1px) var(--tc); }
+  .grid2048 .tile.new .in { animation: appear .18s ease .1s backwards; }
+  .grid2048 .tile.merged .in { animation: merge .2s ease; }
+  .grid2048 .tile.big { font-size: calc(var(--cell) * 0.28); }
+  .grid2048 .tile.huge { font-size: calc(var(--cell) * 0.22); }
+  @keyframes appear { from { transform: scale(0); } }
+  @keyframes merge { 50% { transform: scale(1.18); } }
+</style>
+</head>
+<body data-page="game-2048" data-no-blaster>
+
+<main class="page game-page">
+  <div class="game-head">
+    <div>
+      <a class="back" href="../arcade.html">&larr; back to arcade</a>
+      <h1><span class="grad-text">2048</span> Neon Edition</h1>
+    </div>
+  </div>
+
+  <div class="game-wrap">
+    <div>
+      <div class="board-frame">
+        <div class="grid2048" id="grid"></div>
+        <div class="g-overlay hide" id="ov"></div>
+      </div>
+    </div>
+    <aside class="side">
+      <div class="row2">
+        <div class="panel"><div class="lbl">SCORE</div><div class="val" id="score">0</div></div>
+        <div class="panel"><div class="lbl">BEST</div><div class="val c" id="best">0</div></div>
+      </div>
+      <button class="btn btn-primary" id="restart"><i class="fa-solid fa-rotate"></i>New game</button>
+      <div class="panel keys">
+        <kbd>&larr;</kbd> <kbd>&uarr;</kbd> <kbd>&darr;</kbd> <kbd>&rarr;</kbd> / <kbd>WASD</kbd> or swipe<br>
+        Merge equal tiles. Reach <b style="color:var(--yellow)">2048</b> to win &mdash; then keep going.
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script src="../assets/js/tracker-config.js?v=4"></script>
+<script src="../assets/js/tracker.js?v=4" defer></script>
+<script src="../assets/js/site.js?v=4" defer></script>
+<script src="../assets/js/game-kit.js?v=4"></script>
+<script>
+(function () {
+  var COLORS = {
+    2: ["#1d2240", "#e7eaff", 0], 4: ["#2a2f5c", "#e7eaff", 0], 8: ["#22e6ff", 0, 10], 16: ["#3ba7ff", 0, 12],
+    32: ["#8b5cff", "#fff", 14], 64: ["#b44dff", "#fff", 16], 128: ["#ff3df2", "#fff", 18], 256: ["#ff5fa2", "#fff", 20],
+    512: ["#ff8a3d", 0, 22], 1024: ["#ffd23f", 0, 26], 2048: ["#a6ff4d", 0, 34]
+  };
+  var gridEl = document.getElementById("grid"), ov = document.getElementById("ov");
+  var scoreEl = document.getElementById("score"), bestEl = document.getElementById("best");
+  var grid, tiles, score, won, keepGoing, busy = false, uid = 0;
+
+  for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) {
+    var bgc = document.createElement("div");
+    bgc.className = "bgcell";
+    bgc.style.setProperty("--x", c); bgc.style.setProperty("--y", r);
+    gridEl.appendChild(bgc);
+  }
+  bestEl.textContent = GameKit.best("2048").best || 0;
+
+  function newGame() {
+    tiles.forEach(function (t) { t.el.remove(); });
+    init();
+  }
+
+  function init() {
+    grid = [[], [], [], []].map(function () { return [null, null, null, null]; });
+    tiles = []; score = 0; won = false; keepGoing = false;
+    scoreEl.textContent = 0;
+    GameKit.hide(ov);
+    add(); add();
+  }
+
+  function add() {
+    var empty = [];
+    for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) if (!grid[r][c]) empty.push([r, c]);
+    if (!empty.length) return;
+    var p = empty[Math.floor(Math.random() * empty.length)];
+    var t = { id: uid++, v: Math.random() < 0.9 ? 2 : 4, r: p[0], c: p[1] };
+    t.el = document.createElement("div");
+    t.el.className = "tile new";
+    t.el.innerHTML = '<div class="in"></div>';
+    gridEl.appendChild(t.el);
+    grid[t.r][t.c] = t;
+    tiles.push(t);
+    paint(t);
+  }
+
+  function paint(t) {
+    var col = COLORS[t.v] || ["#ffffff", 0, 40];
+    t.el.style.setProperty("--x", t.c);
+    t.el.style.setProperty("--y", t.r);
+    t.el.style.setProperty("--tc", col[0]);
+    t.el.style.setProperty("--tf", col[1] || "#05060c");
+    t.el.style.setProperty("--glow", col[2]);
+    t.el.classList.toggle("big", t.v >= 128 && t.v < 1024);
+    t.el.classList.toggle("huge", t.v >= 1024);
+    t.el.firstChild.textContent = t.v;
+  }
+
+  function move(dir) {
+    if (busy || (!ov.classList.contains("hide"))) return;
+    var V = { left: [0, -1], right: [0, 1], up: [-1, 0], down: [1, 0] }[dir];
+    var rows = [0, 1, 2, 3], cols = [0, 1, 2, 3];
+    if (V[0] === 1) rows.reverse();
+    if (V[1] === 1) cols.reverse();
+    var moved = false, dead = [], merged = [];
+    tiles.forEach(function (t) { t.justMerged = false; t.el.classList.remove("new", "merged"); });
+
+    rows.forEach(function (r) {
+      cols.forEach(function (c) {
+        var t = grid[r][c];
+        if (!t) return;
+        var nr = r, nc = c;
+        while (true) {
+          var tr = nr + V[0], tc = nc + V[1];
+          if (tr < 0 || tr > 3 || tc < 0 || tc > 3) break;
+          if (grid[tr][tc]) {
+            var o = grid[tr][tc];
+            if (o.v === t.v && !o.justMerged) {
+              grid[r][c] = null;
+              t.r = tr; t.c = tc;
+              o.v *= 2; o.justMerged = true;
+              score += o.v;
+              dead.push(t); merged.push(o);
+              moved = true;
+              t.el.style.setProperty("--x", tc); t.el.style.setProperty("--y", tr);
+              t.el.style.zIndex = 1;
+              return;
+            }
+            break;
+          }
+          nr = tr; nc = tc;
+        }
+        if (nr !== r || nc !== c) {
+          grid[r][c] = null; grid[nr][nc] = t;
+          t.r = nr; t.c = nc;
+          t.el.style.setProperty("--x", nc); t.el.style.setProperty("--y", nr);
+          moved = true;
+        }
+      });
+    });
+
+    if (!moved) return;
+    busy = true;
+    GameKit.beep(merged.length ? 440 + Math.log2(Math.max.apply(null, merged.map(function (m) { return m.v; }))) * 40 : 260, 0.05, "triangle");
+    setTimeout(function () {
+      dead.forEach(function (t) { t.el.remove(); tiles.splice(tiles.indexOf(t), 1); });
+      merged.forEach(function (t) { paint(t); t.el.classList.add("merged"); if (t.v === 2048 && !won) won = true; });
+      scoreEl.textContent = score;
+      var b = GameKit.best("2048", score);
+      bestEl.textContent = b.best;
+      add();
+      busy = false;
+      if (won && !keepGoing) {
+        keepGoing = true;
+        GameKit.overlay(ov, "2048!", "You did it. Tap to keep going.", "TAP TO CONTINUE");
+      } else if (!canMove()) {
+        GameKit.overlay(ov, "NO MOVES LEFT", "Score " + score, "TAP FOR NEW GAME");
+        ov.dataset.over = "1";
+      }
+    }, 120);
+  }
+
+  function canMove() {
+    for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) {
+      var t = grid[r][c];
+      if (!t) return true;
+      if (c < 3 && grid[r][c + 1] && grid[r][c + 1].v === t.v) return true;
+      if (r < 3 && grid[r + 1][c] && grid[r + 1][c].v === t.v) return true;
+    }
+    return false;
+  }
+
+  ov.addEventListener("click", function () {
+    if (ov.dataset.over) { delete ov.dataset.over; newGame(); } else GameKit.hide(ov);
+  });
+  addEventListener("keydown", function (e) {
+    var d = GameKit.keyDir(e);
+    if (!d) return;
+    e.preventDefault();
+    move(d);
+  });
+  GameKit.swipe(gridEl, function (d) { if (d !== "tap") move(d); });
+  document.getElementById("restart").addEventListener("click", function () { delete ov.dataset.over; newGame(); });
+
+  tiles = [];
+  init();
+})();
+</script>
+</body>
+</html>

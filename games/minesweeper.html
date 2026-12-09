@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minesweeper — Arcade — Niful Islam</title>
+<link rel="icon" href="../images/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link rel="stylesheet" href="../assets/css/site.css?v=4">
+<link rel="stylesheet" href="../assets/css/game.css?v=4">
+<style>
+  .mines { display: grid; gap: 3px; --s: 34px; user-select: none; -webkit-user-select: none; }
+  .mines button {
+    width: var(--s); height: var(--s);
+    border-radius: 6px;
+    border: none;
+    background: linear-gradient(145deg, #2a3160, #1a1f3e);
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.12);
+    font: 700 calc(var(--s) * 0.5) var(--mono);
+    cursor: pointer;
+    display: grid; place-items: center;
+    padding: 0;
+    transition: background .1s;
+    color: var(--text);
+  }
+  .mines button:hover:not(.open) { background: linear-gradient(145deg, #39428a, #252b58); }
+  .mines button.open { background: rgba(255, 255, 255, 0.03); box-shadow: none; cursor: default; animation: reveal .18s ease backwards; }
+  .mines button.flag { color: var(--pink); }
+  .mines button.boom { background: var(--pink); color: #fff; box-shadow: 0 0 20px var(--pink); }
+  .mines button.mine { color: var(--pink); }
+  .mines button.wrong { color: var(--muted); text-decoration: line-through; }
+  .mines .n1 { color: #22e6ff; } .mines .n2 { color: #a6ff4d; } .mines .n3 { color: #ff3df2; } .mines .n4 { color: #8b5cff; }
+  .mines .n5 { color: #ff8a3d; } .mines .n6 { color: #3ba7ff; } .mines .n7 { color: #ffd23f; } .mines .n8 { color: #fff; }
+  @keyframes reveal { from { transform: scale(0.6); opacity: 0; } }
+  .mine-scroll { overflow: auto; max-width: calc(100vw - 72px); }
+</style>
+</head>
+<body data-page="game-minesweeper" data-no-blaster>
+
+<main class="page game-page">
+  <div class="game-head">
+    <div>
+      <a class="back" href="../arcade.html">&larr; back to arcade</a>
+      <h1>Mine<span class="grad-text">sweeper</span></h1>
+    </div>
+  </div>
+
+  <div class="game-wrap">
+    <div>
+      <div class="board-frame">
+        <div class="mine-scroll"><div class="mines" id="grid"></div></div>
+        <div class="g-overlay hide" id="ov"></div>
+      </div>
+    </div>
+    <aside class="side">
+      <div class="row2">
+        <div class="panel"><div class="lbl">MINES</div><div class="val" id="left" style="color:var(--pink)">0</div></div>
+        <div class="panel"><div class="lbl">TIME</div><div class="val c" id="time">0</div></div>
+      </div>
+      <div class="panel">
+        <div class="lbl">DIFFICULTY</div>
+        <div class="seg" id="diff">
+          <button data-v="easy" class="on">Easy</button>
+          <button data-v="medium">Medium</button>
+          <button data-v="hard">Hard</button>
+        </div>
+      </div>
+      <div class="panel"><div class="lbl">BEST TIME</div><div class="val" id="best">&mdash;</div></div>
+      <div class="panel">
+        <div class="lbl">TAP MODE</div>
+        <div class="seg" id="tapmode"><button data-v="dig" class="on"><i class="fa-solid fa-hand-pointer"></i> Dig</button><button data-v="flag"><i class="fa-solid fa-flag"></i> Flag</button></div>
+      </div>
+      <button class="btn btn-primary" id="restart"><i class="fa-solid fa-rotate"></i>New game</button>
+      <div class="panel keys"><b>Left-click</b> to dig, <b>right-click</b> (or long-press) to flag. Click a number with all flags placed to chord. First click is always safe.</div>
+    </aside>
+  </div>
+</main>
+
+<script src="../assets/js/tracker-config.js?v=4"></script>
+<script src="../assets/js/tracker.js?v=4" defer></script>
+<script src="../assets/js/site.js?v=4" defer></script>
+<script src="../assets/js/game-kit.js?v=4"></script>
+<script>
+(function () {
+  var LEVELS = { easy: { w: 9, h: 9, m: 10, s: 38 }, medium: { w: 16, h: 16, m: 40, s: 30 }, hard: { w: 24, h: 16, m: 80, s: 28 } };
+  var $ = function (id) { return document.getElementById(id); };
+  var gridEl = $("grid"), ov = $("ov");
+  var level = "easy", L, cells, first, over, flags, opened, timer = null, t0 = 0, tapFlag = false;
+
+  function bestLabel() { var b = GameKit.best("mines-" + level, null, true).best; $("best").textContent = b ? b + "s" : "\u2014"; }
+
+  function build() {
+    L = LEVELS[level];
+    gridEl.innerHTML = "";
+    gridEl.style.gridTemplateColumns = "repeat(" + L.w + ", var(--s))";
+    gridEl.style.setProperty("--s", Math.max(24, Math.min(L.s, Math.floor((Math.min(innerWidth, 1180) - 120) / L.w) - 3)) + "px");
+    cells = [];
+    for (var y = 0; y < L.h; y++) for (var x = 0; x < L.w; x++) {
+      var b = document.createElement("button");
+      b.dataset.i = cells.length;
+      gridEl.appendChild(b);
+      cells.push({ x: x, y: y, mine: false, n: 0, open: false, flag: false, el: b });
+    }
+    first = true; over = false; flags = 0; opened = 0;
+    clearInterval(timer); timer = null;
+    $("time").textContent = 0;
+    $("left").textContent = L.m;
+    GameKit.hide(ov);
+    bestLabel();
+  }
+
+  function around(c) {
+    var out = [];
+    for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      var x = c.x + dx, y = c.y + dy;
+      if (x >= 0 && y >= 0 && x < L.w && y < L.h) out.push(cells[y * L.w + x]);
+    }
+    return out;
+  }
+
+  function plant(safe) {
+    var banned = around(safe).concat([safe]), n = 0;
+    while (n < L.m) {
+      var c = cells[Math.floor(Math.random() * cells.length)];
+      if (c.mine || banned.indexOf(c) > -1) continue;
+      c.mine = true; n++;
+    }
+    cells.forEach(function (c) { c.n = around(c).filter(function (o) { return o.mine; }).length; });
+    t0 = Date.now();
+    timer = setInterval(function () { $("time").textContent = Math.floor((Date.now() - t0) / 1000); }, 250);
+  }
+
+  function open(c, delay) {
+    if (c.open || c.flag) return;
+    c.open = true; opened++;
+    c.el.classList.add("open");
+    c.el.style.animationDelay = (delay || 0) + "ms";
+    if (c.mine) return lose(c);
+    if (c.n) { c.el.textContent = c.n; c.el.classList.add("n" + c.n); }
+    else {
+      var queue = [c], seen = new Set([c]);
+      while (queue.length) {
+        var cur = queue.shift();
+        around(cur).forEach(function (o) {
+          if (seen.has(o) || o.flag || o.mine) return;
+          seen.add(o);
+          if (!o.open) {
+            o.open = true; opened++;
+            o.el.classList.add("open");
+            o.el.style.animationDelay = Math.min(400, (Math.abs(o.x - c.x) + Math.abs(o.y - c.y)) * 25) + "ms";
+            if (o.n) { o.el.textContent = o.n; o.el.classList.add("n" + o.n); }
+          }
+          if (!o.n) queue.push(o);
+        });
+      }
+    }
+    if (opened === L.w * L.h - L.m) win();
+  }
+
+  function dig(c) {
+    if (over) return;
+    if (first) { first = false; plant(c); }
+    if (c.open && c.n) {
+      var f = around(c).filter(function (o) { return o.flag; }).length;
+      if (f === c.n) around(c).forEach(function (o) { open(o); });
+      return;
+    }
+    open(c);
+    GameKit.beep(400 + Math.random() * 100, 0.03);
+  }
+
+  function flag(c) {
+    if (over || c.open) return;
+    c.flag = !c.flag;
+    flags += c.flag ? 1 : -1;
+    c.el.classList.toggle("flag", c.flag);
+    c.el.innerHTML = c.flag ? '<i class="fa-solid fa-flag"></i>' : "";
+    $("left").textContent = L.m - flags;
+    GameKit.beep(c.flag ? 700 : 500, 0.04, "triangle");
+  }
+
+  function lose(hit) {
+    over = true;
+    clearInterval(timer);
+    GameKit.beep(90, 0.5, "sawtooth", 0.06);
+    hit.el.classList.add("boom");
+    cells.forEach(function (c, i) {
+      if (c.mine && !c.flag) {
+        setTimeout(function () { c.el.classList.add("open", "mine"); c.el.innerHTML = '<i class="fa-solid fa-bomb"></i>'; }, 20 + Math.random() * 600);
+      }
+      if (!c.mine && c.flag) c.el.classList.add("wrong");
+    });
+    hit.el.innerHTML = '<i class="fa-solid fa-burst"></i>';
+    setTimeout(function () { GameKit.overlay(ov, "BOOM!", "You hit a mine.", "TAP FOR NEW GAME"); }, 900);
+  }
+
+  function win() {
+    over = true;
+    clearInterval(timer);
+    var secs = Math.floor((Date.now() - t0) / 1000);
+    var r = GameKit.best("mines-" + level, secs, true);
+    bestLabel();
+    cells.forEach(function (c) { if (c.mine && !c.flag) { c.el.classList.add("flag"); c.el.innerHTML = '<i class="fa-solid fa-flag"></i>'; } });
+    $("left").textContent = 0;
+    [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { GameKit.beep(f, 0.12, "triangle"); }, k * 90); });
+    GameKit.overlay(ov, "CLEARED!", "Field swept in " + secs + "s" + (r.isNew ? " &mdash; new best!" : ""), "TAP FOR NEW GAME");
+  }
+
+  var press = null;
+  gridEl.addEventListener("pointerdown", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    if (e.pointerType !== "mouse") press = setTimeout(function () { press = "long"; flag(cells[+b.dataset.i]); }, 380);
+  });
+  gridEl.addEventListener("pointerup", function () { if (press && press !== "long") clearTimeout(press); });
+  gridEl.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    if (press === "long") { press = null; return; }
+    press = null;
+    var c = cells[+b.dataset.i];
+    if (tapFlag && !c.open) flag(c); else dig(c);
+  });
+  gridEl.addEventListener("contextmenu", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    e.preventDefault();
+    flag(cells[+b.dataset.i]);
+  });
+
+  function seg(id, cb) {
+    $(id).addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      this.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); });
+      cb(b.dataset.v);
+    });
+  }
+  seg("diff", function (v) { level = v; build(); });
+  seg("tapmode", function (v) { tapFlag = v === "flag"; });
+  $("restart").addEventListener("click", build);
+  ov.addEventListener("click", build);
+
+  build();
+})();
+</script>
+</body>
+</html>
